@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ladi.ge | ლადი.ჯი — გიტარის აკორდების ინტერაქტიული ბიბლიოთეკა</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts: Noto Sans Georgian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Georgian"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#FAFAF7] text-slate-900 font-sans antialiased">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-[#FAFAF7]/90 backdrop-blur-md border-b border-[#E8E6DF]">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+            <a href="#" class="flex items-center gap-2 font-bold text-lg text-slate-900">
+                <span class="w-8 h-8 rounded-lg bg-amber-600 text-white flex items-center justify-center text-sm">🎸</span>
+                <span>Ladi.ge</span>
+            </a>
+
+            <nav class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="switchTab('chords')" id="tab-chords" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white transition">აკორდები</button>
+                <button onclick="switchTab('songs')" id="tab-songs" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E8E6DF] text-slate-700 hover:border-amber-500 transition">სიმღერები</button>
+                <button onclick="switchTab('tuner')" id="tab-tuner" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E8E6DF] text-slate-700 hover:border-amber-500 transition">ამწყობი</button>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <span id="auth-user-email" class="hidden md:inline text-xs font-medium text-slate-600"></span>
+                <button id="auth-open-btn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-[#E8E6DF] hover:border-amber-500 text-slate-800 transition">
+                    შესვლა
+                </button>
+                <button id="auth-logout-btn" onclick="signOutSupabase()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    გასვლა
+                </button>
+                <span id="pro-status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    Live
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        <!-- Chords Section -->
+        <section id="section-chords" class="space-y-6">
+            <div class="bg-white rounded-3xl border border-[#E8E6DF] p-6 sm:p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">ლადი.ჯი — გიტარის აკორდები და სიმღერები</h1>
+                    <p class="text-sm sm:text-base text-slate-600 mt-1">დააკლიკე აკორდს ხმის მოსასმენად და სქემის სანახავად.</p>
+                </div>
+                <input id="chord-search" oninput="renderChords()" type="text" placeholder="მოძებნე აკორდი (მაგ. Am, C, G7)..." class="w-full md:w-72 px-4 py-2.5 rounded-xl border border-[#E8E6DF] bg-[#FAFAF7] focus:outline-none focus:border-amber-500 text-sm">
+            </div>
+
+            <div id="chords-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+        </section>
+
+        <!-- Songs Section -->
+        <section id="section-songs" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl border border-[#E8E6DF] p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-slate-900">ქართული სიმღერების ბიბლიოთეკა</h2>
+                    <p class="text-sm text-slate-600">აკორდები, ტექსტები და მარჯვენა ხელის რიტმები.</p>
+                </div>
+                <input id="song-search" oninput="renderSongs()" type="text" placeholder="მოძებნე სიმღერა..." class="w-full md:w-72 px-4 py-2.5 rounded-xl border border-[#E8E6DF] bg-[#FAFAF7] focus:outline-none focus:border-amber-500 text-sm">
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div id="songs-list" class="space-y-2.5"></div>
+                <div id="song-viewer" class="lg:col-span-2 bg-white rounded-3xl border border-[#E8E6DF] p-6 min-h-[320px]"></div>
+            </div>
+        </section>
+
+        <!-- Tuner Section -->
+        <section id="section-tuner" class="hidden">
+            <div class="bg-white rounded-3xl border border-[#E8E6DF] p-6 sm:p-8 max-w-2xl mx-auto space-y-6">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-2xl font-extrabold text-slate-900">გიტარის ამწყობი (Tuner)</h2>
+                        <p class="text-sm text-slate-600">სტანდარტული წყობა: E2 - A2 - D3 - G3 - B3 - E4</p>
+                    </div>
+                    <button id="tuner-mic-btn" onclick="toggleTunerMic()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm transition">
+                        მიკროფონის ჩართვა
+                    </button>
+                </div>
+
+                <div class="p-6 rounded-2xl bg-[#FAFAF7] border border-[#E8E6DF] text-center space-y-2">
+                    <div id="tuner-note" class="text-5xl font-extrabold text-slate-900">--</div>
+                    <div id="tuner-freq" class="text-sm font-medium text-slate-500">0.0 Hz</div>
+                    <div id="tuner-status" class="text-sm font-bold text-amber-700">დააჭირე მიკროფონს ან აირჩიე სიმი</div>
+                </div>
+
+                <div id="tuner-strings" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-md w-full border border-[#E8E6DF] shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-[#FAFAF7] border-b border-[#E8E6DF] flex items-center justify-between">
+                <h2 class="text-lg font-extrabold text-slate-900">შესვლა / რეგისტრაცია</h2>
+                <button onclick="closeAuthModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
+            </div>
+            <form onsubmit="handleEmailAuth(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">ელ-ფოსტა</label>
+                    <input id="auth-email" type="email" required placeholder="name@example.com" class="w-full px-4 py-2.5 rounded-xl border border-[#E8E6DF] focus:outline-none focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">პაროლი</label>
+                    <input id="auth-password" type="password" required minlength="6" placeholder="მინ. 6 სიმბოლო" class="w-full px-4 py-2.5 rounded-xl border border-[#E8E6DF] focus:outline-none focus:border-amber-500">
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-600">
+                    <input id="auth-is-signup" type="checkbox" class="rounded border-slate-300">
+                    <label for="auth-is-signup">ახალი ანგარიშის შექმნა</label>
+                </div>
+                <p id="auth-feedback" class="text-xs font-medium rounded-xl px-3 py-2 hidden"></p>
+                <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm transition">გაგრძელება</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Data ---
+        const CHORDS = [
+            { name: 'C', frets: [-1, 3, 2, 0, 1, 0], freqs: [130.81, 164.81, 196.00, 261.63, 329.63] },
+            { name: 'G', frets: [3, 2, 0, 0, 0, 3], freqs: [98.00, 123.47, 146.83, 196.00, 246.94, 392.00] },
+            { name: 'Am', frets: [-1, 0, 2, 2, 1, 0], freqs: [110.00, 164.81, 220.00, 261.63, 329.63] },
+            { name: 'Em', frets: [0, 2, 2, 0, 0, 0], freqs: [82.41, 123.47, 164.81, 196.00, 246.94, 329.63] },
+            { name: 'Dm', frets: [-1, -1, 0, 2, 3, 1], freqs: [146.83, 220.00, 293.66, 349.23] },
+            { name: 'F', frets: [1, 3, 3, 2, 1, 1], freqs: [87.31, 130.81, 174.61, 220.00, 261.63, 349.23] },
+            { name: 'D', frets: [-1, -1, 0, 2, 3, 2], freqs: [146.83, 220.00, 293.66, 369.99] },
+            { name: 'E', frets: [0, 2, 2, 1, 0, 0], freqs: [82.41, 123.47, 164.81, 207.65, 246.94, 329.63] },
+            { name: 'E7', frets: [0, 2, 0, 1, 0, 0], freqs: [82.41, 123.47, 146.83, 207.65, 246.94, 329.63] },
+            { name: 'A7', frets: [-1, 0, 2, 0, 2, 0], freqs: [110.00, 164.81, 196.00, 277.18, 329.63] },
+            { name: 'D7', frets: [-1, -1, 0, 2, 1, 2], freqs: [146.83, 220.00, 261.63, 369.99] },
+            { name: 'G7', frets: [3, 2, 0, 0, 0, 1], freqs: [98.00, 123.47, 146.83, 196.00, 246.94, 349.23] }
+        ];
+
+        const SONGS = [
+            {
+                id: 'aqaur-xes',
+                title: 'აქაურ ხეებს (მოვალ როდისმე)',
+                rhythm: '↓ ↓ ↑ ↑ ↓ ↑',
+                chords: ['Am', 'Dm', 'G', 'C', 'E', 'E7', 'A'],
+                lyrics: `Am                    Dm\nაქაურ ხეებს არც ჩურჩული არ შეუძლიათ\nG                     C E-E7\nაქეთ ბუჩქები ინახავენ პირვანდელ კოცნას\n\nDm                    Am\nროდისმე, გულით კიდევ მოგისმენ\nAm------E-----------Am--A\nსაყვედურსაც მოგითმენ, სიმღერასაც მოგიმღერ`
+            },
+            {
+                id: 'mesamyaroebi',
+                title: 'მესამყაროები',
+                rhythm: '↓ ↓ ↑ ↑ ↓ ↑',
+                chords: ['G', 'D', 'Em', 'C'],
+                lyrics: `G\nვიღაცა ვიღაცას სიყვარულს უხსნის\nD\nვიღაცა სამყაროს ოცნებებს ჩუქნის\nEm\nვიღაცა გიტარას აკორდებს უთმობს\nC\nვიღაცა შოკოლადს არავის უყოფს.`
+            },
+            {
+                id: 'sanetelivit',
+                title: 'სანთელივით დავდნები',
+                rhythm: 'ბანი 3 1/2 3',
+                chords: ['G', 'D7', 'G7', 'C', 'E7', 'Am'],
+                lyrics: `G        D7          G        D7        G\nსანთელივით დავდნები, შაქარივით დავტკბები\nC                 G\nსატრფოს ხმას რომ გავიგებ`
+            }
+        ];
+
+        let selectedSongId = SONGS[0].id;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new Ctx();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playChord(freqs) {
+            try {
+                const ctx = ensureAudio();
+                const now = ctx.currentTime;
+                freqs.forEach((f, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.045);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+                    gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.045 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.045 + 1.1);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.045);
+                    osc.stop(now + idx * 0.045 + 1.15);
+                });
+            } catch (_) {}
+        }
+
+        function renderChords() {
+            const q = (document.getElementById('chord-search').value || '').trim().toLowerCase();
+            const grid = document.getElementById('chords-grid');
+            const filtered = CHORDS.filter(c => c.name.toLowerCase().includes(q));
+            grid.innerHTML = filtered.map(c => `
+                <button onclick='playChord(${JSON.stringify(c.freqs)})' class="bg-white rounded-2xl border border-[#E8E6DF] hover:border-amber-500 p-4 text-left transition shadow-sm">
+                    <div class="text-xl font-extrabold text-slate-900">${c.name}</div>
+                    <div class="text-xs text-slate-500 mt-1 font-mono">${c.frets.map(f => f === -1 ? 'x' : f).join(' ')}</div>
+                    <div class="text-[11px] font-bold text-amber-700 mt-3">▶ მოუსმინე</div>
+                </button>
+            `).join('');
+        }
+
+        function renderSongs() {
+            const q = (document.getElementById('song-search').value || '').trim().toLowerCase();
+            const listEl = document.getElementById('songs-list');
+            const filtered = SONGS.filter(s => s.title.toLowerCase().includes(q) || s.lyrics.toLowerCase().includes(q));
+            if (!filtered.some(s => s.id === selectedSongId) && filtered.length) {
+                selectedSongId = filtered[0].id;
+            }
+            listEl.innerHTML = filtered.map(s => `
+                <button onclick="selectSong('${s.id}')" class="w-full text-left p-4 rounded-2xl border transition ${s.id === selectedSongId ? 'bg-amber-50 border-amber-500' : 'bg-white border-[#E8E6DF] hover:border-amber-400'}">
+                    <div class="font-bold text-slate-900 text-sm">${s.title}</div>
+                    <div class="text-xs text-slate-500 mt-1">რიტმი: ${s.rhythm}</div>
+                </button>
+            `).join('');
+
+            const active = SONGS.find(s => s.id === selectedSongId) || filtered[0];
+            const viewer = document.getElementById('song-viewer');
+            if (!active) {
+                viewer.innerHTML = '<p class="text-slate-500 text-sm">სიმღერა ვერ მოიძებნა.</p>';
+                return;
+            }
+            viewer.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#E8E6DF]">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900">${active.title}</h3>
+                        <p class="text-xs text-amber-800 font-bold mt-1">მარჯვენა ხელი: ${active.rhythm}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${active.chords.map(ch => `<span class="px-2.5 py-1 rounded-lg bg-[#FAFAF7] border border-[#E8E6DF] text-xs font-bold text-slate-800">${ch}</span>`).join('')}
+                    </div>
+                </div>
+                <pre class="mt-5 whitespace-pre-wrap font-mono text-sm leading-relaxed text-slate-800">${active.lyrics}</pre>
+            `;
+        }
+
+        function selectSong(id) {
+            selectedSongId = id;
+            renderSongs();
+        }
+
+        function switchTab(tab) {
+            ['chords', 'songs', 'tuner'].forEach(t => {
+                document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`tab-${t}`);
+                btn.className = t === tab
+                    ? 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 text-white transition'
+                    : 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-[#E8E6DF] text-slate-700 hover:border-amber-500 transition';
+            });
+            if (tab !== 'tuner') stopTunerMic();
+        }
+
+        // --- Guitar Tuner ---
+        const TUNING_STRINGS = [
+            { label: 'E2', freq: 82.41 },
+            { label: 'A2', freq: 110.00 },
+            { label: 'D3', freq: 146.83 },
+            { label: 'G3', freq: 196.00 },
+            { label: 'B3', freq: 246.94 },
+            { label: 'E4', freq: 329.63 }
+        ];
+        let tunerStream = null;
+        let tunerRaf = null;
+        let tunerAnalyser = null;
+
+        function renderTunerStrings() {
+            const container = document.getElementById('tuner-strings');
+            container.innerHTML = TUNING_STRINGS.map(s => `
+                <button onclick="playReferenceString(${s.freq}, '${s.label}')" class="py-3 rounded-xl bg-[#FAFAF7] border border-[#E8E6DF] hover:border-amber-500 font-bold text-sm text-slate-800">
+                    ${s.label}
+                </button>
+            `).join('');
+        }
+
+        function playReferenceString(freq, label) {
+            try {
+                const ctx = ensureAudio();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.5);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 1.55);
+                document.getElementById('tuner-status').textContent = `საკონტროლო სიმი: ${label} (${freq} Hz)`;
+            } catch (_) {}
+        }
+
+        async function toggleTunerMic() {
+            if (tunerStream) {
+                stopTunerMic();
+                return;
+            }
+            try {
+                const ctx = ensureAudio();
+                tunerStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                const source = ctx.createMediaStreamSource(tunerStream);
+                tunerAnalyser = ctx.createAnalyser();
+                tunerAnalyser.fftSize = 2048;
+                source.connect(tunerAnalyser);
+                document.getElementById('tuner-mic-btn').textContent = 'გამორთვა';
+                document.getElementById('tuner-status').textContent = 'დაუკარი სიმი...';
+                detectPitchLoop();
+            } catch (_) {
+                document.getElementById('tuner-status').textContent = 'მიკროფონზე წვდომა ვერ მოხერხდა (საჭიროა HTTPS).';
+            }
+        }
+
+        function stopTunerMic() {
+            if (tunerRaf) cancelAnimationFrame(tunerRaf);
+            tunerRaf = null;
+            if (tunerStream) {
+                tunerStream.getTracks().forEach(track => track.stop());
+                tunerStream = null;
+            }
+            document.getElementById('tuner-mic-btn').textContent = 'მიკროფონის ჩართვა';
+        }
+
+        function autoCorrelatePitch(buf, sampleRate) {
+            let rms = 0;
+            for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+            rms = Math.sqrt(rms / buf.length);
+            if (rms < 0.012) return -1;
+
+            let bestOffset = -1;
+            let bestCorr = 0;
+            for (let offset = 32; offset < buf.length / 2; offset++) {
+                let corr = 0;
+                for (let i = 0; i < buf.length / 2; i++) {
+                    corr += Math.abs(buf[i] - buf[i + offset]);
+                }
+                corr = 1 - corr / (buf.length / 2);
+                if (corr > bestCorr) {
+                    bestCorr = corr;
+                    bestOffset = offset;
+                }
+            }
+            return bestCorr > 0.85 ? sampleRate / bestOffset : -1;
+        }
+
+        function detectPitchLoop() {
+            if (!tunerAnalyser || !audioCtx) return;
+            const buf = new Float32Array(tunerAnalyser.fftSize);
+            tunerAnalyser.getFloatTimeDomainData(buf);
+            const freq = autoCorrelatePitch(buf, audioCtx.sampleRate);
+            if (freq > 60 && freq < 500) {
+                let closest = TUNING_STRINGS[0];
+                let minDiff = Math.abs(freq - closest.freq);
+                TUNING_STRINGS.forEach(s => {
+                    const diff = Math.abs(freq - s.freq);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = s;
+                    }
+                });
+                const cents = Math.round(1200 * Math.log2(freq / closest.freq));
+                document.getElementById('tuner-note').textContent = closest.label;
+                document.getElementById('tuner-freq').textContent = `${freq.toFixed(1)} Hz`;
+                const statusEl = document.getElementById('tuner-status');
+                if (Math.abs(cents) <= 5) {
+                    statusEl.textContent = 'ზუსტად აწყობილია ✓';
+                    statusEl.className = 'text-sm font-bold text-emerald-700';
+                } else if (cents < 0) {
+                    statusEl.textContent = `მოუჭირე (${cents} cents)`;
+                    statusEl.className = 'text-sm font-bold text-amber-700';
+                } else {
+                    statusEl.textContent = `მოუშვი (+${cents} cents)`;
+                    statusEl.className = 'text-sm font-bold text-rose-700';
+                }
+            }
+            tunerRaf = requestAnimationFrame(detectPitchLoop);
+        }
+
+        // --- Optional Supabase Auth ---
+        const SUPABASE_CONFIG = {
+            url: 'https://YOUR-PROJECT-ID.supabase.co',
+            anonKey: 'YOUR-SUPABASE-ANON-KEY'
+        };
+        const hasSupabaseConfig =
+            !SUPABASE_CONFIG.url.includes('YOUR-PROJECT-ID') &&
+            !SUPABASE_CONFIG.anonKey.includes('YOUR-SUPABASE-ANON-KEY');
+        const supabaseClient = hasSupabaseConfig
+            ? window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey)
+            : null;
+
+        function openAuthModal() {
+            const m = document.getElementById('auth-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeAuthModal() {
+            const m = document.getElementById('auth-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function setAuthFeedback(msg, isError = false) {
+            const el = document.getElementById('auth-feedback');
+            el.textContent = msg;
+            el.className = isError
+                ? 'text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2'
+                : 'text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+            el.classList.remove('hidden');
+        }
+        async function handleEmailAuth(e) {
+            e.preventDefault();
+            if (!supabaseClient) {
+                setAuthFeedback('Supabase კონფიგურაცია არ არის შევსებული (საიტი მაინც მუშაობს).', true);
+                return;
+            }
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const isSignUp = document.getElementById('auth-is-signup').checked;
+            const res = isSignUp
+                ? await supabaseClient.auth.signUp({ email, password })
+                : await supabaseClient.auth.signInWithPassword({ email, password });
+            if (res.error) return setAuthFeedback(res.error.message, true);
+            await refreshAuthUI();
+            closeAuthModal();
+        }
+        async function signOutSupabase() {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signOut();
+            await refreshAuthUI();
+        }
+        async function refreshAuthUI() {
+            const emailEl = document.getElementById('auth-user-email');
+            const openBtn = document.getElementById('auth-open-btn');
+            const logoutBtn = document.getElementById('auth-logout-btn');
+            if (!supabaseClient) return;
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (user) {
+                emailEl.textContent = user.email;
+                openBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+            } else {
+                emailEl.textContent = '';
+                openBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+            }
+        }
+
+        renderChords();
+        renderSongs();
+        renderTunerStrings();
+        refreshAuthUI();
+    </script>
+</body>
+</html>
+
+
+
+
+
+
